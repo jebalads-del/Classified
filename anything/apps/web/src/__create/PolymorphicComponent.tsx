@@ -1,15 +1,5 @@
-import {
-  createElement,
-  type ElementType,
-  forwardRef,
-  type Ref,
-  useEffect,
-  type ReactNode,
-  type SyntheticEvent,
-  useCallback,
-  useRef,
-  type RefObject,
-} from 'react';
+import { createElement, forwardRef, useEffect, useCallback, useRef } from 'react';
+import type { ElementType, Ref, ReactNode, SyntheticEvent, RefObject } from 'react';
 
 const JSX_RENDER_ID_ATTRIBUTE_NAME = 'data-render-id';
 /** Builds an SVG grid that stretches to the given pixel box */
