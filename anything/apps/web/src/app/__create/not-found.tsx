@@ -1,22 +1,5 @@
-import fg from 'fast-glob';
-import type { Route } from './+types/not-found';
-import { useNavigate } from 'react-router';
+import { useNavigate, useLocation } from 'react-router';
 import { useCallback, useEffect, useState } from 'react';
-
-export async function loader({ params }: Route.LoaderArgs) {
-  const matches = await fg('src/**/page.{js,jsx,ts,tsx}');
-  return {
-    path: `/${params['*']}`,
-    pages: matches
-      .sort((a, b) => a.length - b.length)
-      .map((match) => {
-        const url = match.replace('src/app', '').replace(/\/page\.(js|jsx|ts|tsx)$/, '') || '/';
-        const path = url.replaceAll('[', '').replaceAll(']', '');
-        const displayPath = path === '/' ? 'Homepage' : path;
-        return { url, path: displayPath };
-      }),
-  };
-}
 
 interface ParentSitemap {
   webPages?: Array<{
@@ -27,29 +10,21 @@ interface ParentSitemap {
   }>;
 }
 
-export default function CreateDefaultNotFoundPage({
-  loaderData,
-}: {
-  loaderData: Awaited<ReturnType<typeof loader>>;
-}) {
+export default function CreateDefaultNotFoundPage() {
   const [siteMap, setSitemap] = useState<ParentSitemap | null>(null);
   const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
     if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
       const handler = (event: MessageEvent) => {
-        if (event.data.type === 'sandbox:sitemap') {
+        if (event.data?.type === 'sandbox:sitemap') {
           window.removeEventListener('message', handler);
           setSitemap(event.data.sitemap);
         }
       };
 
-      window.parent.postMessage(
-        {
-          type: 'sandbox:sitemap',
-        },
-        '*'
-      );
+      window.parent.postMessage({ type: 'sandbox:sitemap' }, '*');
       window.addEventListener('message', handler);
 
       return () => {
@@ -57,11 +32,8 @@ export default function CreateDefaultNotFoundPage({
       };
     }
   }, []);
-  const missingPath = loaderData.path.replace(/^\//, '');
-  const existingRoutes = loaderData.pages.map((page) => ({
-    path: page.path,
-    url: page.url,
-  }));
+
+  const missingPath = location.pathname.replace(/^\//, '');
 
   const handleBack = () => {
     navigate('/');
@@ -138,12 +110,12 @@ export default function CreateDefaultNotFoundPage({
 
       <div className="flex flex-grow flex-col items-center justify-center pt-[100px] text-center gap-[20px]">
         <h1 className="text-4xl font-medium text-gray-900 px-2">
-          Uh-oh! This page doesn't exist (yet).
+          Uh-oh! This page doesn&apos;t exist (yet).
         </h1>
 
         <p className="pt-4 pb-12 px-2 text-gray-500">
-          Looks like "<span className="font-bold">/{missingPath}</span>" isn't part of your project.
-          But no worries, you've got options!
+          Looks like &quot;<span className="font-bold">/{missingPath}</span>&quot; isn&apos;t part of your project.
+          But no worries, you&apos;ve got options!
         </p>
 
         <div className="px-[20px] w-full">
@@ -151,7 +123,7 @@ export default function CreateDefaultNotFoundPage({
             <div className="flex flex-col gap-[5px] items-start self-start w-1/2">
               <p className="text-sm text-black text-left">Build it from scratch</p>
               <p className="text-sm text-gray-500 text-left">
-                Create a new page to live at "<span>/{missingPath}</span>"
+                Create a new page to live at &quot;<span>/{missingPath}</span>&quot;
               </p>
             </div>
             <div className="flex flex-row items-center justify-end w-1/2">
@@ -166,17 +138,11 @@ export default function CreateDefaultNotFoundPage({
           </div>
         </div>
 
-        <div className="pb-20 lg:pb-[80px]">
-          <p className="flex items-center text-gray-500">
-            Check out all your project's routes here ↓
-          </p>
-        </div>
-
-        {siteMap ? (
+        {siteMap?.webPages && siteMap.webPages.length > 0 && (
           <div className="flex flex-col justify-center items-center w-full px-[50px]">
             <div className="flex flex-col justify-between items-center w-full max-w-[600px] gap-[10px]">
               <p className="text-sm text-gray-300 pb-[10px] self-start p-4">PAGES</p>
-              {siteMap.webPages?.map((route) => (
+              {siteMap.webPages.map((route) => (
                 <button
                   type="button"
                   onClick={() => handleSearch(route.cleanRoute || '')}
@@ -188,26 +154,6 @@ export default function CreateDefaultNotFoundPage({
                 </button>
               ))}
             </div>
-          </div>
-        ) : (
-          <div className="flex flex-wrap gap-3 w-full max-w-[80rem] mx-auto pb-5 px-2">
-            {existingRoutes.map((route) => (
-              <div
-                key={route.path}
-                className="flex flex-col flex-grow basis-full sm:basis-[calc(50%-0.375rem)] xl:basis-[calc(33.333%-0.5rem)]"
-              >
-                <div className="w-full flex-1 flex flex-col items-center ">
-                  <div className="relative w-full max-w-[350px] h-48 sm:h-56 lg:h-64 overflow-hidden rounded-[8px] border border-comeback-gray-75 transition-all group-hover:shadow-md">
-                    <button
-                      type="button"
-                      onClick={() => handleSearch(route.url.replace(/^\//, ''))}
-                      className="h-full w-full rounded-[8px] bg-gray-50 bg-cover"
-                    />
-                  </div>
-                  <p className="pt-3 text-left text-gray-500 w-full max-w-[350px]">{route.path}</p>
-                </div>
-              </div>
-            ))}
           </div>
         )}
       </div>
