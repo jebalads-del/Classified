@@ -1,0 +1,5 @@
+{
+  "installCommand": "npm --prefix anything/apps/web install",
+  "buildCommand": "npm --prefix anything/apps/web run build",
+  "outputDirectory": "anything/apps/web/build/client"
+}
